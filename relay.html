@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relay Room — Project Sentinel</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root{
+  --bg:#FFFFFF;
+  --bg-raised:#F5F5F7;
+  --ink:#1D1D1F;
+  --ink-soft:#86868B;
+  --line:#E5E5E8;
+  --danger:#FF3B30;
+  --good:#2FA84F;
+  --pill:980px;
+  --font-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",sans-serif;
+  --font-body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{
+  background:var(--bg-raised);
+  color:var(--ink);
+  font-family:var(--font-body);
+  -webkit-font-smoothing:antialiased;
+  display:flex; flex-direction:column;
+}
+a{color:inherit;}
+button{font-family:inherit; cursor:pointer;}
+::-webkit-scrollbar{width:8px;}
+::-webkit-scrollbar-thumb{background:#C7C7CC; border-radius:6px;}
+
+/* ---- header ---- */
+.rr-nav{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 20px; background:rgba(255,255,255,0.9); backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line); position:sticky; top:0; z-index:10;
+}
+.rr-brand{display:flex; align-items:center; gap:10px;}
+.rr-brand .dot{width:9px;height:9px;background:var(--ink);border-radius:50%;}
+.rr-brand span{font-family:var(--font-mono); font-size:12px; letter-spacing:0.06em;}
+.rr-role{
+  font-family:var(--font-mono); font-size:11px; letter-spacing:0.08em; text-transform:uppercase;
+  padding:5px 12px; border-radius:var(--pill); border:1px solid var(--line); background:var(--bg-raised);
+}
+.rr-role.guardian{background:#1D1D1F; color:#fff; border-color:#1D1D1F;}
+.rr-status{display:flex; align-items:center; gap:8px; font-family:var(--font-mono); font-size:11px; color:var(--ink-soft);}
+.rr-status i{width:8px; height:8px; border-radius:50%; background:#C7C7CC; display:inline-block;}
+.rr-status.online i{background:var(--good); box-shadow:0 0 0 3px rgba(47,168,79,0.18);}
+.rr-meta{font-family:var(--font-mono); font-size:11px; color:var(--ink-soft);}
+
+/* ---- layout ---- */
+.rr-body{flex:1; display:flex; flex-direction:column; max-width:720px; margin:0 auto; width:100%; padding:0 16px;}
+.rr-pairbar{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:12px 16px; margin:16px 0; background:#fff; border:1px solid var(--line); border-radius:14px;
+  font-size:13px; color:var(--ink-soft); flex-wrap:wrap;
+}
+.rr-pairbar b{color:var(--ink); font-weight:600;}
+.rr-pairbar .rr-open-other{
+  font-family:var(--font-mono); font-size:11px; border:1px solid var(--line); border-radius:var(--pill);
+  padding:6px 12px; background:var(--bg-raised); color:var(--ink); transition:all .15s;
+}
+.rr-pairbar .rr-open-other:hover{border-color:var(--ink);}
+
+.rr-feed{
+  flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:12px; padding:8px 0 24px;
+  min-height:0;
+}
+.rr-empty{
+  margin:auto; text-align:center; color:var(--ink-soft); font-size:14px; max-width:280px; line-height:1.6;
+}
+.rr-msg{max-width:78%; display:flex; flex-direction:column; gap:6px;}
+.rr-msg.mine{align-self:flex-end; align-items:flex-end;}
+.rr-msg.theirs{align-self:flex-start; align-items:flex-start;}
+.rr-bubble{
+  padding:12px 15px; border-radius:16px; font-size:14.5px; line-height:1.5; word-break:break-word;
+}
+.rr-msg.mine .rr-bubble{background:var(--ink); color:#fff; border-bottom-right-radius:4px;}
+.rr-msg.theirs .rr-bubble{background:#fff; border:1px solid var(--line); border-bottom-left-radius:4px;}
+.rr-msg .rr-img-bubble{padding:0; overflow:hidden; border-radius:16px; max-width:260px;}
+.rr-msg.mine .rr-img-bubble{border-bottom-right-radius:4px;}
+.rr-msg.theirs .rr-img-bubble{border:1px solid var(--line); border-bottom-left-radius:4px;}
+.rr-img-bubble img{display:block; width:100%; max-height:320px; object-fit:cover; cursor:zoom-in;}
+.rr-meta-row{display:flex; align-items:center; gap:8px; font-family:var(--font-mono); font-size:10.5px; color:var(--ink-soft); padding:0 4px;}
+.rr-system{
+  align-self:center; font-family:var(--font-mono); font-size:11px; color:var(--ink-soft);
+  background:transparent; padding:4px 0;
+}
+
+/* ---- composer ---- */
+.rr-composer{
+  position:sticky; bottom:0; background:var(--bg-raised); padding:12px 0 20px;
+  border-top:1px solid var(--line);
+}
+.rr-composer-row{
+  display:flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--line);
+  border-radius:var(--pill); padding:6px 6px 6px 18px;
+}
+.rr-composer-row input[type="text"]{
+  flex:1; border:none; outline:none; font-size:14.5px; font-family:inherit; background:transparent;
+}
+.rr-icon-btn{
+  width:38px; height:38px; border-radius:50%; border:1px solid var(--line); background:var(--bg-raised);
+  display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all .15s;
+}
+.rr-icon-btn:hover{border-color:var(--ink);}
+.rr-icon-btn svg{width:17px; height:17px;}
+.rr-send-btn{
+  width:38px; height:38px; border-radius:50%; border:none; background:var(--ink); color:#fff;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:background .15s;
+}
+.rr-send-btn:hover{background:#3A3A3C;}
+.rr-send-btn:disabled{opacity:0.35; cursor:default;}
+#photoInput{display:none;}
+
+/* ---- lightbox ---- */
+.rr-lightbox{
+  position:fixed; inset:0; background:rgba(10,10,11,0.92); display:none; align-items:center; justify-content:center;
+  z-index:999; padding:24px;
+}
+.rr-lightbox.show{display:flex;}
+.rr-lightbox img{max-width:100%; max-height:100%; border-radius:8px;}
+
+@media (max-width:520px){
+  .rr-nav{padding:12px 14px;}
+  .rr-msg{max-width:88%;}
+}
+</style>
+</head>
+<body>
+
+<nav class="rr-nav">
+  <div class="rr-brand"><span class="dot"></span><span>PROJECT&nbsp;SENTINEL</span></div>
+  <div id="roleBadge" class="rr-role">Loading…</div>
+  <div id="statusPill" class="rr-status"><i></i><span>Connecting…</span></div>
+</nav>
+
+<div class="rr-body">
+  <div class="rr-pairbar">
+    <div>Relay Room <b id="pairIdLabel">—</b> · messages and photos sync instantly between this device and its linked pair, even across tabs.</div>
+    <a class="rr-open-other" id="openOtherLink" href="#" target="_blank" rel="noopener">Open as the other side &rsaquo;</a>
+  </div>
+
+  <div class="rr-feed" id="feed">
+    <div class="rr-empty" id="emptyState">No messages yet. Send a text or a photo — it'll appear instantly for your linked pair.</div>
+  </div>
+
+  <div class="rr-composer">
+    <div class="rr-composer-row">
+      <button class="rr-icon-btn" id="photoBtn" title="Send a photo from this device" aria-label="Send a photo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a2 2 0 0 1 2-2h1.5l1-1.6A1.5 1.5 0 0 1 9.8 3.6h4.4a1.5 1.5 0 0 1 1.3.8L16.5 6H18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      </button>
+      <input type="file" id="photoInput" accept="image/*" capture="environment">
+      <input type="text" id="textInput" placeholder="Message your linked pair…" autocomplete="off">
+      <button class="rr-send-btn" id="sendBtn" aria-label="Send">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="rr-lightbox" id="lightbox"><img id="lightboxImg" alt=""></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- setup: role + pairing ---------- */
+  var params = new URLSearchParams(window.location.search);
+  var role = (params.get('role') === 'guardian') ? 'guardian' : 'user';
+  var otherRole = role === 'user' ? 'guardian' : 'user';
+  var pairId = (params.get('pair') || 'SNTL-DEMO').toUpperCase().replace(/[^A-Z0-9-]/g,'') || 'SNTL-DEMO';
+
+  var STORE_KEY = 'sentinel_relay_msgs_' + pairId;
+  var PRESENCE_KEY = function(r){ return 'sentinel_relay_presence_' + pairId + '_' + r; };
+  var CHANNEL_NAME = 'sentinel_relay_' + pairId;
+
+  document.getElementById('pairIdLabel').textContent = pairId;
+  var roleBadge = document.getElementById('roleBadge');
+  roleBadge.textContent = role === 'guardian' ? 'Guardian Safety Hub' : 'User Device';
+  roleBadge.classList.toggle('guardian', role === 'guardian');
+
+  var openOtherLink = document.getElementById('openOtherLink');
+  openOtherLink.href = 'relay.html?role=' + otherRole + '&pair=' + encodeURIComponent(pairId);
+
+  /* ---------- cross-tab sync: BroadcastChannel + localStorage fallback ---------- */
+  var bc = null;
+  try { bc = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null; } catch(e){ bc = null; }
+
+  function loadMessages(){
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch(e){ return []; }
+  }
+  function saveMessages(list){
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(list)); } catch(e){ /* storage full or unavailable */ }
+  }
+
+  var feed = document.getElementById('feed');
+  var emptyState = document.getElementById('emptyState');
+  var renderedIds = {};
+
+  function timeLabel(ts){
+    var d = new Date(ts);
+    var h = d.getHours().toString().padStart(2,'0');
+    var m = d.getMinutes().toString().padStart(2,'0');
+    return h + ':' + m;
+  }
+
+  function appendMessageEl(msg){
+    if(renderedIds[msg.id]) return;
+    renderedIds[msg.id] = true;
+    emptyState.style.display = 'none';
+
+    if(msg.type === 'system'){
+      var sys = document.createElement('div');
+      sys.className = 'rr-system';
+      sys.textContent = msg.content;
+      feed.appendChild(sys);
+      feed.scrollTop = feed.scrollHeight;
+      return;
+    }
+
+    var mine = msg.from === role;
+    var wrap = document.createElement('div');
+    wrap.className = 'rr-msg ' + (mine ? 'mine' : 'theirs');
+
+    var bubble = document.createElement('div');
+    if(msg.type === 'image'){
+      bubble.className = 'rr-img-bubble';
+      var img = document.createElement('img');
+      img.src = msg.content;
+      img.alt = 'Photo shared by ' + msg.from;
+      img.addEventListener('click', function(){
+        document.getElementById('lightboxImg').src = msg.content;
+        document.getElementById('lightbox').classList.add('show');
+      });
+      bubble.appendChild(img);
+    } else {
+      bubble.className = 'rr-bubble';
+      bubble.textContent = msg.content;
+    }
+    wrap.appendChild(bubble);
+
+    var meta = document.createElement('div');
+    meta.className = 'rr-meta-row';
+    meta.textContent = (mine ? 'You' : (msg.from === 'guardian' ? 'Guardian' : 'User')) + ' · ' + timeLabel(msg.ts);
+    wrap.appendChild(meta);
+
+    feed.appendChild(wrap);
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  function renderAll(){
+    var msgs = loadMessages();
+    msgs.forEach(appendMessageEl);
+  }
+
+  function pushMessage(type, content){
+    var msg = {
+      id: Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+      from: role,
+      type: type,
+      content: content,
+      ts: Date.now()
+    };
+    var msgs = loadMessages();
+    msgs.push(msg);
+    // keep storage bounded
+    if(msgs.length > 300) msgs = msgs.slice(msgs.length - 300);
+    saveMessages(msgs);
+    appendMessageEl(msg);
+    if(bc){ try { bc.postMessage({type:'new-message', msg: msg}); } catch(e){} }
+  }
+
+  // Listen for messages sent from the other tab (same browser = truly live)
+  if(bc){
+    bc.onmessage = function(e){
+      if(e && e.data && e.data.type === 'new-message'){
+        appendMessageEl(e.data.msg);
+      }
+      if(e && e.data && e.data.type === 'presence'){
+        handlePresenceMessage(e.data);
+      }
+    };
+  }
+  // Fallback for browsers where BroadcastChannel isn't available: storage event
+  // fires in *other* tabs whenever localStorage changes on this origin.
+  window.addEventListener('storage', function(e){
+    if(e.key === STORE_KEY){
+      renderAll();
+    }
+    if(e.key === PRESENCE_KEY(otherRole)){
+      updatePresenceUI();
+    }
+  });
+
+  /* ---------- presence (online / offline) ---------- */
+  var statusPill = document.getElementById('statusPill');
+  function heartbeat(){
+    try { localStorage.setItem(PRESENCE_KEY(role), String(Date.now())); } catch(e){}
+    if(bc){ try { bc.postMessage({type:'presence', role: role, ts: Date.now()}); } catch(e){} }
+  }
+  var otherLastSeen = 0;
+  function handlePresenceMessage(data){
+    if(data.role === otherRole){
+      otherLastSeen = data.ts;
+      updatePresenceUI();
+    }
+  }
+  function updatePresenceUI(){
+    var ts = 0;
+    try { ts = parseInt(localStorage.getItem(PRESENCE_KEY(otherRole)) || '0', 10); } catch(e){}
+    if(ts > otherLastSeen) otherLastSeen = ts;
+    var online = (Date.now() - otherLastSeen) < 6000;
+    statusPill.classList.toggle('online', online);
+    statusPill.querySelector('span').textContent = online
+      ? ((otherRole === 'guardian') ? 'Guardian online' : 'User online')
+      : ((otherRole === 'guardian') ? 'Guardian offline' : 'User offline');
+  }
+  heartbeat();
+  setInterval(heartbeat, 2000);
+  setInterval(updatePresenceUI, 2000);
+  updatePresenceUI();
+
+  /* ---------- first-load system message ---------- */
+  (function seedIfEmpty(){
+    var msgs = loadMessages();
+    if(msgs.length === 0){
+      var sys = {
+        id: 'sys_' + Date.now(),
+        type: 'system',
+        content: 'Relay Room linked · ' + pairId,
+        ts: Date.now()
+      };
+      msgs.push(sys);
+      saveMessages(msgs);
+    }
+    renderAll();
+  })();
+
+  /* ---------- composer: text ---------- */
+  var textInput = document.getElementById('textInput');
+  var sendBtn = document.getElementById('sendBtn');
+  function sendText(){
+    var val = textInput.value.trim();
+    if(!val) return;
+    pushMessage('text', val);
+    textInput.value = '';
+  }
+  sendBtn.addEventListener('click', sendText);
+  textInput.addEventListener('keydown', function(e){
+    if(e.key === 'Enter') sendText();
+  });
+
+  /* ---------- composer: photo from device ---------- */
+  var photoBtn = document.getElementById('photoBtn');
+  var photoInput = document.getElementById('photoInput');
+  photoBtn.addEventListener('click', function(){ photoInput.click(); });
+  photoInput.addEventListener('change', function(){
+    var file = photoInput.files && photoInput.files[0];
+    if(!file) return;
+    if(!file.type.startsWith('image/')){ photoInput.value=''; return; }
+    var reader = new FileReader();
+    reader.onload = function(){
+      // Downscale large photos before storing so localStorage doesn't overflow
+      var img = new Image();
+      img.onload = function(){
+        var maxW = 1000;
+        var scale = Math.min(1, maxW / img.width);
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        var dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        pushMessage('image', dataUrl);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+    photoInput.value = '';
+  });
+
+  /* ---------- lightbox ---------- */
+  var lightbox = document.getElementById('lightbox');
+  lightbox.addEventListener('click', function(){ lightbox.classList.remove('show'); });
+
+  /* ---------- cleanup ---------- */
+  window.addEventListener('beforeunload', function(){
+    if(bc){ try { bc.close(); } catch(e){} }
+  });
+})();
+</script>
+</body>
+</html>
